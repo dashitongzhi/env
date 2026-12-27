@@ -2371,6 +2371,32 @@ func TestSetDefaultsForZeroValuesOnly_EnvOverridesNonZero(t *testing.T) {
 	isEqual(t, "user1", cfg.Username)
 }
 
+func TestSetDefaultsForZeroValuesOnly_SkipsIgnoredFileDefault(t *testing.T) {
+	type Config struct {
+		Secret string `env:"SECRET,file" envDefault:"."`
+	}
+
+	t.Run("ignored default", func(t *testing.T) {
+		cfg := Config{Secret: "from-config"}
+		isNoErr(t, ParseWithOptions(&cfg, Options{
+			Environment:                  map[string]string{},
+			SetDefaultsForZeroValuesOnly: true,
+		}))
+		isEqual(t, "from-config", cfg.Secret)
+	})
+
+	t.Run("explicit environment value", func(t *testing.T) {
+		filename := filepath.Join(t.TempDir(), "secret")
+		isNoErr(t, os.WriteFile(filename, []byte("from-file"), 0o600))
+		cfg := Config{Secret: "from-config"}
+		isNoErr(t, ParseWithOptions(&cfg, Options{
+			Environment:                  map[string]string{"SECRET": filename},
+			SetDefaultsForZeroValuesOnly: true,
+		}))
+		isEqual(t, "from-file", cfg.Secret)
+	})
+}
+
 func TestParseWithOptionsRenamedPrefix(t *testing.T) {
 	type Config struct {
 		Str string `env:"STR"`

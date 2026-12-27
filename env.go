@@ -561,6 +561,20 @@ func setField(
 	opts Options,
 	fieldParams FieldParams,
 ) (bool, error) {
+	// A default ignored for a non-zero field must not trigger file I/O. The
+	// value will be discarded below when SetDefaultsForZeroValuesOnly is set.
+	if opts.SetDefaultsForZeroValuesOnly && fieldParams.LoadFile && !refField.IsZero() {
+		_, _, isDefault := getOr(
+			fieldParams.Key,
+			fieldParams.DefaultValue,
+			fieldParams.HasDefaultValue,
+			opts.Environment,
+		)
+		if isDefault {
+			fieldParams.LoadFile = false
+		}
+	}
+
 	value, isDefault, err := get(fieldParams, opts)
 	if err != nil {
 		return false, err
